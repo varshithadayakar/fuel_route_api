@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ result.start.label }} → {{ result.finish.label }} | Fuel plan</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html,body{height:100%;margin:0;font-family:system-ui,sans-serif}
+  #map{position:absolute;inset:0}
+  .panel{position:absolute;z-index:1000;top:12px;right:12px;width:310px;max-height:calc(100% - 24px);overflow:auto;
+         background:#fff;border-radius:10px;box-shadow:0 2px 14px rgba(0,0,0,.25);padding:14px;font-size:13px}
+  .panel h1{font-size:15px;margin:0 0 6px}
+  .big{font-size:22px;font-weight:700;color:#0a7d33}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  td{padding:3px 0;border-top:1px solid #eee;vertical-align:top}
+  .muted{color:#666;font-size:11px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="panel">
+  <h1>{{ result.start.label }} → {{ result.finish.label }}</h1>
+  <div class="big">${{ result.fuel_summary.total_fuel_cost_usd }}</div>
+  <div class="muted">fuel purchased en route · {{ result.fuel_summary.total_gallons_purchased }} gal</div>
+  <div style="margin-top:6px">{{ result.route.distance_miles }} mi · {{ result.route.duration_hours }} h drive ·
+       {{ result.fuel_stops|length }} fuel stop{{ result.fuel_stops|length|pluralize }}</div>
+  <table>
+  {% for s in result.fuel_stops %}
+    <tr><td><b>{{ forloop.counter }}.</b> {{ s.name }}<br><span class="muted">{{ s.city }}, {{ s.state }} · mile {{ s.route_mile }}</span></td>
+        <td style="text-align:right">${{ s.price_per_gallon }}/gal<br><span class="muted">{{ s.gallons_purchased }} gal = ${{ s.cost_usd }}</span></td></tr>
+  {% empty %}
+    <tr><td>No fuel stop needed: the trip fits within one 500-mile tank.</td></tr>
+  {% endfor %}
+  </table>
+  <p class="muted">Assumes 500-mile range, 10 mpg, full tank at start. Station positions are city-level.</p>
+</div>
+{{ result|json_script:"plan" }}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const plan = JSON.parse(document.getElementById('plan').textContent);
+  const map = L.map('map');
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'}).addTo(map);
+  const line = L.geoJSON(plan.route.geometry, {style: {color: '#1a73e8', weight: 5}}).addTo(map);
+  map.fitBounds(line.getBounds(), {padding: [30, 30]});
+  const pin = (color, text) => L.divIcon({className: '', iconSize: [26, 26],
+    html: `<div style="background:${color};color:#fff;border-radius:50%;width:26px;height:26px;line-height:26px;text-align:center;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px #0006">${text}</div>`});
+  L.marker([plan.start.latitude, plan.start.longitude], {icon: pin('#2e7d32', 'A')}).addTo(map).bindPopup('Start: ' + plan.start.label);
+  L.marker([plan.finish.latitude, plan.finish.longitude], {icon: pin('#c62828', 'B')}).addTo(map).bindPopup('Finish: ' + plan.finish.label);
+  plan.fuel_stops.forEach((s, i) => L.marker([s.latitude, s.longitude], {icon: pin('#f57c00', i + 1)}).addTo(map)
+    .bindPopup(`<b>${s.name}</b><br>${s.address}<br>${s.city}, ${s.state}<br>$${s.price_per_gallon}/gal · buy ${s.gallons_purchased} gal ($${s.cost_usd})`));
+</script>
+</body>
+</html>

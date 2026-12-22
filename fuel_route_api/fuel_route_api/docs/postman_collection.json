@@ -1,0 +1,10 @@
+{
+  "info": {"name": "Fuel Route API", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable": [{"key": "base", "value": "http://localhost:8000"}],
+  "item": [
+    {"name": "Route NYC -> LA (GET)", "request": {"method": "GET", "url": {"raw": "{{base}}/api/route/?start=New York, NY&finish=Los Angeles, CA", "host": ["{{base}}"], "path": ["api","route",""], "query": [{"key":"start","value":"New York, NY"},{"key":"finish","value":"Los Angeles, CA"}]}}},
+    {"name": "Route Chicago -> Dallas (POST)", "request": {"method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\"start\": \"Chicago, IL\", \"finish\": \"Dallas, TX\"}"}, "url": {"raw": "{{base}}/api/route/", "host": ["{{base}}"], "path": ["api","route",""]}}},
+    {"name": "Route with coordinates", "request": {"method": "GET", "url": {"raw": "{{base}}/api/route/?start=47.6062,-122.3321&finish=25.7617,-80.1918", "host": ["{{base}}"], "path": ["api","route",""], "query": [{"key":"start","value":"47.6062,-122.3321"},{"key":"finish","value":"25.7617,-80.1918"}]}}},
+    {"name": "Error: location outside USA", "request": {"method": "GET", "url": {"raw": "{{base}}/api/route/?start=51.5,-0.12&finish=Chicago, IL", "host": ["{{base}}"], "path": ["api","route",""], "query": [{"key":"start","value":"51.5,-0.12"},{"key":"finish","value":"Chicago, IL"}]}}}
+  ]
+}
